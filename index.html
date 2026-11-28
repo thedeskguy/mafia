@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#22244f">
+<title>Mafia · Pass the Phone</title>
+<meta name="description" content="Mafia on one phone. The app is the narrator: roles, night moves, votes. No moderator needed.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="party.css">
+<style>
+:root{--bg:#22244f;--accent:#e63946}
+.back.evil{background:var(--ink);color:#fff}
+.back.evil .word{color:var(--red)}
+.back.evil .sub{color:#c8b8ea}
+.story{padding:22px 18px;text-align:center;display:grid;gap:10px;justify-items:center}
+.story h3{margin:0;font-family:"Lilita One",system-ui;font-weight:400;font-size:1.6rem;line-height:1.15}
+.story .bigemoji{font-size:4.5rem;line-height:1}
+.alive{padding:12px 14px}
+.alive h3{margin:0 0 8px;font-family:"Lilita One",system-ui;font-weight:400;font-size:1.2rem}
+.alive ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.alive li{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:2px 12px 2px 2px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+
+<section id="setup">
+  <div class="logo">
+    <span class="spy">🌙</span>
+    <span class="t y">MAFIA</span>
+    <span class="sticker">pass the phone</span>
+  </div>
+  <p class="lead">No moderator needed. The phone is the narrator. Find the mafia before they find you.</p>
+  <div class="chunk panel">
+    <div class="phead"><b>Players</b><span id="pCount"></span></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="tiles">
+    <div class="tile"><span class="ti">🔪</span><span class="tl">Mafia</span>
+      <div class="stepper"><button id="mMinus" aria-label="Fewer mafia">−</button><span class="tv" id="vMafia"></span><button id="mPlus" aria-label="More mafia">+</button></div></div>
+    <button class="tile" id="tDay"><span class="ti">⏱️</span><span class="tl">Discussion timer</span><span class="tv" id="vDay"></span></button>
+    <button class="tile" id="tDoc"><span class="ti">🩺</span><span class="tl">Doctor</span><span class="tv" id="vDoc"></span></button>
+    <button class="tile" id="tDet"><span class="ti">🔎</span><span class="tl">Detective</span><span class="tv" id="vDet"></span></button>
+  </div>
+  <p class="note" id="startNote" hidden></p>
+  <div class="spacer"></div>
+  <button class="btn hot" id="start">PLAY ▶</button>
+  <button class="linkish" data-open="dHow">How to play?</button>
+</section>
+
+<section id="roles" hidden>
+  <div class="top"><span class="tag" id="rIdx"></span><button class="x" data-quit aria-label="Quit game">✕</button></div>
+  <div class="who"><span class="av lg" id="rAv"></span><h2>Pass to <span id="rName"></span></h2></div>
+  <div class="dots" id="dots"></div>
+  <button class="flip" id="flip" aria-label="Tap to see your role">
+    <span class="inner">
+      <span class="face front"><span class="q">?</span><span class="tap">TAP FOR YOUR ROLE</span></span>
+      <span class="face back cardtxt" id="back"></span>
+    </span>
+  </button>
+  <button class="btn" id="rNext" hidden></button>
+</section>
+
+<section id="night" class="drum" hidden>
+  <div class="big">🌙</div>
+  <h2 id="nightTitle"></h2>
+  <p class="lead">Everyone close your eyes. The phone goes around the circle. Open your eyes only when it's in your hands.</p>
+  <button class="btn hot" id="nightGo" style="margin-top:10px">START THE NIGHT</button>
+</section>
+
+<section id="pass" hidden>
+  <div class="top"><span class="tag" id="passTag"></span><button class="x" data-quit aria-label="Quit game">✕</button></div>
+  <div class="spacer"></div>
+  <div class="who"><span class="av lg" id="pAv"></span><h2 id="pName"></h2></div>
+  <p class="lead">Only they look. Everyone else, eyes closed!</p>
+  <div class="spacer"></div>
+  <button class="btn hot" id="pBtn"></button>
+</section>
+
+<section id="nightAct" hidden>
+  <div class="top"><span class="tag">🤫 Secret move</span><button class="x" data-quit aria-label="Quit game">✕</button></div>
+  <h2 id="aTitle"></h2>
+  <p class="lead" id="aLead"></p>
+  <div class="chunk picks" id="aPicks"></div>
+  <div class="spacer"></div>
+  <button class="btn hot" id="aGo" disabled>CONFIRM</button>
+</section>
+
+<section id="detResult" class="drum" hidden>
+  <span class="av lg" id="dAv"></span>
+  <h2 id="dName"></h2>
+  <div class="banner" id="dVerdict"></div>
+  <p class="lead">Remember it. Don't react!</p>
+  <button class="btn" id="dDone" style="margin-top:10px;align-self:stretch">DONE, HIDE IT ➜</button>
+</section>
+
+<section id="morning" hidden>
+  <h2 id="mTitle"></h2>
+  <p class="lead">Everyone open your eyes.</p>
+  <div class="chunk story" id="mBox"></div>
+  <div class="spacer"></div>
+  <button class="btn hot" id="mNext"></button>
+</section>
+
+<section id="day" hidden>
+  <div class="top"><span class="tag" id="dayTag"></span><button class="x" data-quit aria-label="Quit game">✕</button></div>
+  <div class="ring" id="ring"><div class="in"></div></div>
+  <p class="lead">Discuss! Who's acting suspicious?</p>
+  <div class="chunk alive"><h3>Still alive</h3><ol id="aliveList"></ol></div>
+  <div class="spacer"></div>
+  <button class="btn hot" id="toVote">VOTE NOW 🗳️</button>
+</section>
+
+<section id="vote" hidden>
+  <div class="top"><span class="tag">🗳️ Voting</span><button class="x" data-quit aria-label="Quit game">✕</button></div>
+  <h2>Who's out?</h2>
+  <p class="lead">Vote out loud, then tap who the group picked.</p>
+  <div class="chunk picks" id="vPicks"></div>
+  <div class="spacer"></div>
+  <button class="btn hot" id="vGo" disabled>VOTE THEM OUT</button>
+  <button class="linkish" id="vSkip">No one, skip the vote</button>
+</section>
+
+<section id="drum" class="drum" hidden>
+  <div class="big">🥁</div>
+  <h2>And they were…</h2>
+</section>
+
+<section id="out" class="drum" hidden>
+  <span class="av lg dead" id="oAv"></span>
+  <h2 id="oName"></h2>
+  <div class="banner" id="oBanner"></div>
+  <p class="lead" id="oRole"></p>
+  <button class="btn hot" id="oNext" style="margin-top:10px;align-self:stretch"></button>
+</section>
+
+<section id="end" hidden>
+  <div class="banner" id="eBanner"></div>
+  <div class="chunk board"><h3>Who was who</h3><ol id="eList"></ol></div>
+  <div class="spacer"></div>
+  <div class="row2"><button class="btn ghost" id="toSetup">Menu</button><button class="btn" id="again">Play again</button></div>
+</section>
+
+</main>
+
+<dialog id="dHow">
+  <h3>How to play</h3>
+  <ol class="howto">
+    <li><span class="n">1</span><span>Pass the phone so everyone secretly sees their role: Mafia, Doctor, Detective or Villager. Minimum 4 players.</span></li>
+    <li><span class="n">2</span><span><b>Night:</b> eyes closed, the phone goes around. The mafia picks who to eliminate. The doctor saves one person (even themselves, but not the same person twice in a row). The detective asks if someone is mafia. Villagers make a decoy tap.</span></li>
+    <li><span class="n">3</span><span><b>Morning:</b> the app reveals who was killed, if anyone.</span></li>
+    <li><span class="n">4</span><span><b>Day:</b> discuss, then vote someone out.</span></li>
+    <li><span class="n">5</span><span>The village wins when every mafia is out. The mafia wins when they equal or outnumber everyone else.</span></li>
+  </ol>
+  <button class="btn" data-close style="margin-top:14px">Got it!</button>
+</dialog>
+
+<script src="party.js"></script>
+<script>
+/*logic*/
+const ROLES = {
+  mafia: { name: "Mafia", emoji: "🔪", desc: "Each night, pick someone to eliminate. By day, blend in." },
+  doctor: { name: "Doctor", emoji: "🩺", desc: "Each night, save one person (even yourself), but not the same person two nights in a row." },
+  detective: { name: "Detective", emoji: "🔎", desc: "Each night, ask the app whether someone is mafia." },
+  villager: { name: "Villager", emoji: "🧑‍🌾", desc: "Find the mafia and vote them out before they get you." },
+};
+function shuffle(a, rng = Math.random){ a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const maxMafia = n => Math.max(1, Math.floor(n / 3));
+function assignRoles(n, mafia, doctor, detective, rng = Math.random){
+  const r = [...Array(Math.min(mafia, maxMafia(n))).fill("mafia"), ...(doctor ? ["doctor"] : []), ...(detective ? ["detective"] : [])];
+  while (r.length < n) r.push("villager");
+  return shuffle(r, rng);
+}
+// Mafia target = most-picked player; ties broken at random. null if no picks.
+function tally(votes, rng = Math.random){
+  if (!votes.length) return null;
+  const c = new Map(); votes.forEach(v => c.set(v, (c.get(v) || 0) + 1));
+  const max = Math.max(...c.values()), top = [...c].filter(([, k]) => k === max).map(([v]) => v);
+  return top[Math.floor(rng() * top.length)];
+}
+const nightResult = (target, save) => target != null && target !== save ? target : null;
+function winner(roles, alive){
+  const m = alive.filter(i => roles[i] === "mafia").length;
+  return m === 0 ? "village" : m >= alive.length - m ? "mafia" : null;
+}
+/*/logic*/
+
+const DAY = [0, 2, 3, 5];
+const [S, save] = store("mafia-v1", { players: ["Player 1","Player 2","Player 3","Player 4","Player 5"], mafia: 1, doctor: true, detective: true, mins: 3 });
+
+function renderSetup(){
+  const n = S.players.length;
+  S.mafia = Math.min(Math.max(1, S.mafia), maxMafia(n));
+  playerChips($("#chips"), S.players, renderSetup);
+  $("#pCount").textContent = `${n} playing`;
+  $("#vMafia").textContent = S.mafia;
+  $("#mMinus").disabled = S.mafia <= 1; $("#mPlus").disabled = S.mafia >= maxMafia(n);
+  $("#vDay").textContent = S.mins ? `${S.mins} min` : "Off"; $("#tDay").classList.toggle("on", !!S.mins);
+  $("#vDoc").textContent = S.doctor ? "On" : "Off"; $("#tDoc").classList.toggle("on", S.doctor);
+  $("#vDet").textContent = S.detective ? "On" : "Off"; $("#tDet").classList.toggle("on", S.detective);
+  const problem = n < 4 ? "Mafia needs at least 4 players." : "";
+  $("#start").disabled = !!problem; $("#startNote").hidden = !problem; $("#startNote").textContent = problem;
+  save();
+}
+$("#mMinus").onclick = () => { S.mafia--; renderSetup(); };
+$("#mPlus").onclick = () => { S.mafia++; renderSetup(); };
+$("#tDay").onclick = () => { S.mins = DAY[(DAY.indexOf(S.mins) + 1) % DAY.length]; renderSetup(); };
+$("#tDoc").onclick = () => { S.doctor = !S.doctor; renderSetup(); };
+$("#tDet").onclick = () => { S.detective = !S.detective; renderSetup(); };
+
+let G, stopTimer, drumT;
+const name = i => S.players[i];
+const partners = i => G.roles.map((r, j) => r === "mafia" && j !== i ? j : -1).filter(j => j >= 0);
+
+// ---- role reveal
+function startGame(){
+  const n = S.players.length;
+  G = { roles: assignRoles(n, S.mafia, S.doctor, S.detective), alive: [...Array(n).keys()], night: 1, lastSave: null, ri: 0 };
+  keepAwake(true); showRole(); show("roles");
+}
+function showRole(){
+  const i = G.ri;
+  $("#rIdx").textContent = `${i + 1} of ${S.players.length}`;
+  paintAv($("#rAv"), i); $("#rName").textContent = name(i);
+  $("#dots").replaceChildren(...S.players.map((_, j) => el("i", j < i ? "done" : j === i ? "now" : "")));
+  $("#flip").classList.remove("open"); $("#back").replaceChildren(); $("#rNext").hidden = true;
+}
+$("#flip").onclick = () => {
+  const f = $("#flip");
+  if (f.classList.contains("open")) { f.classList.remove("open"); return; }
+  const i = G.ri, r = G.roles[i], R = ROLES[r], b = $("#back");
+  b.className = "face back cardtxt" + (r === "mafia" ? " evil" : "");
+  b.replaceChildren(el("span", "big", R.emoji), el("span", "cat", "You are the"), el("span", "word", R.name.toUpperCase()), el("span", "sub", R.desc));
+  if (r === "mafia") { const p = partners(i); b.append(el("span", "pill", p.length ? `Your partner${p.length > 1 ? "s" : ""}: ${p.map(name).join(", ")}` : "You're the only mafia")); }
+  b.append(el("span", "sub", "Tap to hide"));
+  f.classList.add("open"); buzz(25);
+  $("#rNext").textContent = i === S.players.length - 1 ? "EVERYONE'S READY 🌙" : "HIDE & PASS ➜";
+  $("#rNext").hidden = false;
+};
+$("#rNext").onclick = () => { G.ri++; G.ri < S.players.length ? showRole() : startNight(); };
+
+// ---- night
+function startNight(){
+  G.queue = [...G.alive]; G.qi = 0; G.picks = []; G.save = null;
+  $("#nightTitle").textContent = `NIGHT ${G.night}`;
+  show("night");
+}
+$("#nightGo").onclick = nextPass;
+function nextPass(){
+  if (G.qi >= G.queue.length) return morning();
+  const i = G.queue[G.qi];
+  $("#passTag").textContent = `🌙 Night ${G.night} · ${G.qi + 1} of ${G.queue.length}`;
+  paintAv($("#pAv"), i); $("#pName").textContent = `Pass to ${name(i)}`;
+  $("#pBtn").textContent = `I'M ${name(i).toUpperCase()} ➜`;
+  show("pass");
+}
+$("#pBtn").onclick = () => act(G.queue[G.qi]);
+function act(i){
+  const r = G.roles[i], others = G.alive.filter(j => j !== i);
+  let ids = others, disabled = [], note = {}, title, lead;
+  if (r === "mafia") {
+    ids = G.alive.filter(j => G.roles[j] !== "mafia");
+    title = "🔪 Who do you eliminate?";
+    lead = G.picks.length ? G.picks.map(p => `${name(p.by)} picked ${name(p.target)}`).join(" · ")
+         : partners(i).filter(j => G.alive.includes(j)).length ? "Your partners haven't picked yet." : "Pick your target.";
+  } else if (r === "doctor") {
+    ids = G.alive; title = "🩺 Who do you save?"; lead = "You can save yourself.";
+    if (G.lastSave != null && G.alive.includes(G.lastSave)) { disabled = [G.lastSave]; note[G.lastSave] = "saved last night"; }
+  } else if (r === "detective") {
+    title = "🔎 Who do you check?"; lead = "The app will tell you if they're mafia.";
+  } else {
+    title = "😴 You're asleep"; lead = "Tap anyone you find suspicious. It changes nothing; it just makes every turn look the same.";
+  }
+  $("#aTitle").textContent = title; $("#aLead").textContent = lead; $("#aGo").disabled = true;
+  G.get = pickGrid($("#aPicks"), S.players, ids, { disabled, note, onPick: () => $("#aGo").disabled = false });
+  G.actor = i; show("nightAct");
+}
+$("#aGo").onclick = () => {
+  const i = G.actor, t = G.get(), r = G.roles[i];
+  if (r === "mafia") G.picks.push({ by: i, target: t });
+  else if (r === "doctor") G.save = t;
+  else if (r === "detective") {
+    const bad = G.roles[t] === "mafia";
+    paintAv($("#dAv"), t); $("#dName").textContent = name(t);
+    const v = $("#dVerdict"); v.textContent = bad ? "IS MAFIA 🔪" : "NOT MAFIA ✅"; v.className = "banner " + (bad ? "lose" : "win");
+    return show("detResult");
+  }
+  G.qi++; nextPass();
+};
+$("#dDone").onclick = () => { G.qi++; nextPass(); };
+
+// ---- morning, day, vote
+function morning(){
+  const killed = nightResult(tally(G.picks.map(p => p.target)), G.save);
+  G.lastSave = G.save;
+  if (killed != null) G.alive = G.alive.filter(j => j !== killed);
+  $("#mTitle").textContent = `MORNING ${G.night} ☀️`;
+  const box = $("#mBox"); box.replaceChildren();
+  if (killed != null) {
+    const R = ROLES[G.roles[killed]];
+    box.append(avatar(killed, "lg dead"), el("h3", null, `${name(killed)} was killed in the night.`), el("span", "pill", `They were the ${R.emoji} ${R.name}`));
+    buzz([200, 100, 200]);
+  } else box.append(el("div", "bigemoji", "🙌"), el("h3", null, "Nobody died last night!"));
+  G.w = winner(G.roles, G.alive);
+  $("#mNext").textContent = G.w ? "SEE WHO WON ➜" : "START DISCUSSION 🗣️";
+  show("morning");
+}
+$("#mNext").onclick = () => G.w ? end(G.w) : startDay();
+function startDay(){
+  $("#dayTag").textContent = `☀️ Day ${G.night}`;
+  $("#aliveList").replaceChildren(...G.alive.map(i => { const li = el("li"); li.append(avatar(i, "sm"), el("span", null, name(i))); return li; }));
+  stopTimer?.();
+  const ring = $("#ring");
+  if (S.mins) stopTimer = countdown(ring, S.mins * 60, toVote);
+  else { ring.classList.remove("low"); ring.style.setProperty("--p", 1); ring.querySelector(".in").textContent = "∞"; }
+  show("day");
+}
+function toVote(){
+  stopTimer?.(); $("#vGo").disabled = true;
+  G.get = pickGrid($("#vPicks"), S.players, G.alive, { onPick: () => $("#vGo").disabled = false });
+  show("vote");
+}
+$("#toVote").onclick = toVote;
+$("#vSkip").onclick = () => { G.night++; startNight(); };
+$("#vGo").onclick = () => { const t = G.get(); show("drum"); buzz([40, 60, 40, 60, 40]); drumT = setTimeout(() => out(t), 1800); };
+function out(t){
+  G.alive = G.alive.filter(j => j !== t);
+  const bad = G.roles[t] === "mafia", R = ROLES[G.roles[t]];
+  paintAv($("#oAv"), t); $("#oName").textContent = `${name(t)} is out!`;
+  const b = $("#oBanner"); b.textContent = bad ? "MAFIA! 🔪" : "INNOCENT 😢"; b.className = "banner " + (bad ? "win" : "lose");
+  $("#oRole").textContent = `They were the ${R.emoji} ${R.name}.`;
+  G.w = winner(G.roles, G.alive);
+  $("#oNext").textContent = G.w ? "SEE WHO WON ➜" : `NIGHT ${G.night + 1} 🌙`;
+  show("out"); if (bad) confetti();
+}
+$("#oNext").onclick = () => { if (G.w) return end(G.w); G.night++; startNight(); };
+
+function end(w){
+  const b = $("#eBanner"); b.textContent = w === "village" ? "VILLAGE WINS! 🎉" : "MAFIA WINS! 🔪"; b.className = "banner " + (w === "village" ? "win" : "lose");
+  $("#eList").replaceChildren(...S.players.map((n, i) => {
+    const R = ROLES[G.roles[i]], li = el("li");
+    li.append(avatar(i, "sm" + (G.alive.includes(i) ? "" : " dead")), el("span", "n", n), el("span", "d", `${R.emoji} ${R.name}`));
+    return li;
+  }));
+  show("end"); confetti(); keepAwake(false);
+}
+function quit(){ stopTimer?.(); clearTimeout(drumT); keepAwake(false); renderSetup(); show("setup"); }
+onQuit(quit);
+$("#toSetup").onclick = quit;
+$("#again").onclick = startGame;
+$("#start").onclick = startGame;
+renderSetup();
+</script>
+</body>
+</html>

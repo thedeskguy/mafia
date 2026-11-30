@@ -4,8 +4,13 @@ import assert from "node:assert/strict";
 
 const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const src = html.split("/*logic*/")[1].split("/*/logic*/")[0];
-const { assignRoles, maxMafia, tally, nightResult, winner } =
-  new Function(src + ";return {assignRoles,maxMafia,tally,nightResult,winner}")();
+const { assignRoles, maxMafia, tally, nightResult, winner, validRoles } =
+  new Function(src + ";return {assignRoles,maxMafia,tally,nightResult,winner,validRoles}")();
+
+assert.equal(validRoles(["mafia","villager","villager","doctor"]), true);
+assert.equal(validRoles(["villager","villager","villager","doctor"]), false); // no mafia
+assert.equal(validRoles(["mafia","mafia","villager","doctor"]), false);       // 2 vs 2
+for (let n = 4; n <= 16; n++) assert.ok(validRoles(assignRoles(n, 99, true, true)), `shuffle n=${n} valid`);
 
 const count = (r, x) => r.filter(v => v === x).length;
 for (let n = 4; n <= 16; n++) {

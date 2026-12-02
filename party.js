@@ -103,8 +103,30 @@ function pickGrid(box, names, ids, { disabled = [], note = {}, onPick } = {}) {
   return () => sel;
 }
 
+// Styled yes/no pop-up in place of the browser's confirm box. Resolves true on "yes"; Esc counts as no.
+// Acts on the button taps directly rather than the dialog's close event, which doesn't always fire.
+let askDialog;
+function ask(title, msg, yes = "Quit", no = "Keep playing", icon = "🚪") {
+  if (!askDialog) {
+    askDialog = el("dialog", "ask");
+    askDialog.innerHTML = '<div class="ask-icon"></div><h3></h3><p></p><div class="row2"><button class="btn ghost" data-a="no"></button><button class="btn hot" data-a="yes"></button></div>';
+    document.body.append(askDialog);
+  }
+  const d = askDialog, q = s => d.querySelector(s);
+  q(".ask-icon").textContent = icon; q("h3").textContent = title; q("p").textContent = msg;
+  q("[data-a=no]").textContent = no; q("[data-a=yes]").textContent = yes;
+  return new Promise(res => {
+    const done = v => { d.close(); res(v); };
+    q("[data-a=no]").onclick = () => done(false);
+    q("[data-a=yes]").onclick = () => done(true);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal(); q("[data-a=no]").focus();
+  });
+}
 function onQuit(fn) {
-  document.querySelectorAll("[data-quit]").forEach(b => b.onclick = () => { if (confirm("Quit this game?")) fn(); });
+  document.querySelectorAll("[data-quit]").forEach(b => b.onclick = async () => {
+    if (await ask("Quit this game?", "You'll go back to the menu and this game will end.")) fn();
+  });
 }
 
 // <button data-open="dialogId"> opens a dialog; <button data-close> closes its dialog.

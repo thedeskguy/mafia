@@ -32,6 +32,7 @@ h2{margin:0;font-family:var(--display);font-weight:400;font-size:2.1rem;line-hei
 .tag{background:var(--paper);border:var(--b);border-radius:999px;padding:3px 14px;font-weight:800;box-shadow:0 3px 0 var(--ink)}
 .x{width:42px;height:42px;border:var(--b);border-radius:50%;background:var(--paper);box-shadow:0 3px 0 var(--ink);font-weight:800}
 
+.ttl{margin:0;font-size:inherit;font-weight:400}
 .logo{text-align:center;margin:4px 0 0;position:relative}
 .logo .spy{font-size:2.6rem;display:inline-block;animation:bob 2.4s ease-in-out infinite}
 .logo .t{display:block;font-family:var(--display);line-height:.95;color:var(--yellow);-webkit-text-stroke:2px var(--ink);text-shadow:0 5px 0 var(--ink);font-size:clamp(2.4rem,13vw,3.9rem)}

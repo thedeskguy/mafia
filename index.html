@@ -355,6 +355,7 @@ const partners = i => G.roles.map((r, j) => r === "mafia" && j !== i ? j : -1).f
 const shuffled = () => assignRoles(S.players.length, S.mafia, S.doctor, S.detective);
 
 function startGame(){
+  gtag("event", "game_start", { game: "mafia", players: S.players.length, mode: S.god ? "god" : "app" });
   const n = S.players.length;
   G = { roles: shuffled(), alive: [...Array(n).keys()], night: 1, lastSave: null, ri: 0 };
   keepAwake(true);
@@ -564,6 +565,7 @@ function out(t){
 $("#oNext").onclick = () => { if (G.w) return end(G.w); G.night++; startNight(); };
 
 function end(w){
+  gtag("event", "game_end", { game: "mafia", winner: w, mode: S.god ? "god" : "app" });
   const b = $("#eBanner"); b.textContent = w === "village" ? "VILLAGE WINS! 🎉" : "MAFIA WINS! 🔪"; b.className = "banner " + (w === "village" ? "win" : "lose");
   $("#eList").replaceChildren(...S.players.map((n, i) => {
     const R = ROLES[G.roles[i]], li = el("li");
